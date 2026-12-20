@@ -155,11 +155,8 @@
     const innerD = `M440,150 Q550,182 660,150 Q550,${dip} 440,150 Z`;
     const inner = side === 'front' ? `<path class="cloth" d="${innerD}" fill="#161616"/><path d="${innerD}" fill="#000" opacity=".45"/>` : '';
     return `<svg viewBox="0 0 ${VB_W} ${VB_H}" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
-      <defs>
-        <radialGradient id="lit-${side}" cx="50%" cy="38%" r="70%"><stop offset="0" stop-color="#fff" stop-opacity=".10"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></radialGradient>
-      </defs>
       <path class="cloth" d="${BODY}Q550,${dip} 440,150 Z" fill="#161616"/>
-      <path d="${BODY}Q550,${dip} 440,150 Z" fill="url(#lit-${side})" stroke="#000" stroke-opacity=".55" stroke-width="3" stroke-linejoin="round"/>
+      <path d="${BODY}Q550,${dip} 440,150 Z" fill="none" stroke="#000" stroke-opacity=".55" stroke-width="3" stroke-linejoin="round"/>
       ${inner}
       <path class="clothStroke" d="${neck}" fill="none" stroke="#161616" stroke-width="20" stroke-linecap="round"/>
       <path d="${neck}" fill="none" stroke="#000" stroke-opacity=".28" stroke-width="20" stroke-linecap="round"/>
@@ -168,7 +165,19 @@
       <path d="M95,442 L190,497 M1005,442 L910,497 M246,1012 L854,1012" stroke="#000" stroke-opacity=".22" stroke-width="8" stroke-linecap="butt"/>
     </svg>`;
   }
-  ['front', 'back'].forEach(s => document.getElementById(s + 'Box').insertAdjacentHTML('afterbegin', shirtSVG(s)));
+  // Lighting sits ABOVE the logo so thread and fabric of the same color look the same.
+  function lightSVG(side) {
+    const dip = side === 'front' ? 262 : 188;
+    return `<svg viewBox="0 0 ${VB_W} ${VB_H}" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" style="pointer-events:none">
+      <defs><radialGradient id="lit-${side}" cx="50%" cy="38%" r="70%"><stop offset="0" stop-color="#fff" stop-opacity=".10"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></radialGradient></defs>
+      <path d="${BODY}Q550,${dip} 440,150 Z" fill="url(#lit-${side})"/>
+    </svg>`;
+  }
+  ['front', 'back'].forEach(s => {
+    const box = document.getElementById(s + 'Box');
+    box.insertAdjacentHTML('afterbegin', shirtSVG(s));
+    box.querySelector('.logo').insertAdjacentHTML('afterend', lightSVG(s));
+  });
 
   const state = { front: null, back: null }; // {svg, aspect, realW, realH}
   const $ = id => document.getElementById(id);
@@ -336,7 +345,7 @@
 
   // Swatches: recently used colors first, then the most common ones, 6 in all.
   const COMMON = {
-    logoColor: [['#ffffff', 'White'], ['#111111', 'Black'], ['#c8a24a', 'Gold'], ['#b23a3a', 'Red'], ['#9aa0a6', 'Silver'], ['#1f2a44', 'Navy']],
+    logoColor: [['#ffffff', 'White'], ['#161616', 'Black'], ['#c8a24a', 'Gold'], ['#b23a3a', 'Red'], ['#9aa0a6', 'Silver'], ['#1f2a44', 'Navy']],
     shirtColor: [['#161616', 'Black'], ['#f4f4f2', 'White'], ['#1f2a44', 'Navy'], ['#5a5d61', 'Charcoal'], ['#2f6b4f', 'Forest green'], ['#7a1f2b', 'Maroon']]
   };
   const SLOTS = 6, KEY = id => 'shirtMockup.recent.' + id;

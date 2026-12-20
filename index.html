@@ -34,7 +34,9 @@
   .hex { width:150px; font:15px ui-monospace, Menlo, Consolas, monospace; padding:8px 10px; border:1px solid var(--line); border-radius:8px; }
   .hex[aria-invalid=true] { border-color:#9A3412; }
   .hint { font-size:13px; color:var(--soft); margin:6px 0 0; }
-  .inch { min-width:3.2em; font-weight:600; font-variant-numeric:tabular-nums; text-align:right; }
+  .inch { display:inline-flex; align-items:center; gap:2px; font-weight:600; }
+  .inch input { width:4.2em; font:16px system-ui, sans-serif; font-variant-numeric:tabular-nums; padding:6px 6px; border:1px solid var(--line); border-radius:8px; text-align:right; }
+  .inch input[aria-invalid=true] { border-color:#9A3412; }
   input[type=range] { flex:1 1 0; min-width:60px; accent-color:var(--accent); }
   .size { font-size:14px; color:var(--soft); margin-top:8px; min-height:1.4em; }
   .size b { color:var(--ink); }
@@ -66,8 +68,8 @@
     <div id="frontErr" class="err" role="alert"></div>
     <div id="frontSlider" class="row" style="flex-wrap:nowrap" hidden>
       <label for="frontWidth" style="margin:10px 0 0">Width</label>
-      <input id="frontWidth" type="range" min="1" max="12" step="0.1" value="3.5" aria-describedby="frontWidthOut">
-      <output id="frontWidthOut" for="frontWidth" class="inch"></output>
+      <input id="frontWidth" type="range" min="1" max="12" step="0.1" value="3.5" aria-label="Front logo width slider">
+      <span class="inch"><input id="frontWidthNum" type="number" min="0.5" max="14" step="0.1" value="3.5" inputmode="decimal" aria-label="Front logo width in inches">″</span>
     </div>
     <div id="frontSize" class="size" aria-live="polite"></div>
     <button class="clear" type="button" data-clear="front">Remove</button>
@@ -80,8 +82,8 @@
     <div id="backErr" class="err" role="alert"></div>
     <div id="backSlider" class="row" style="flex-wrap:nowrap" hidden>
       <label for="backWidth" style="margin:10px 0 0">Width</label>
-      <input id="backWidth" type="range" min="1" max="12" step="0.1" value="8" aria-describedby="backWidthOut">
-      <output id="backWidthOut" for="backWidth" class="inch"></output>
+      <input id="backWidth" type="range" min="1" max="12" step="0.1" value="8" aria-label="Back logo width slider">
+      <span class="inch"><input id="backWidthNum" type="number" min="0.5" max="14" step="0.1" value="8" inputmode="decimal" aria-label="Back logo width in inches">″</span>
     </div>
     <div id="backSize" class="size" aria-live="polite"></div>
     <button class="clear" type="button" data-clear="back">Remove</button>
@@ -247,6 +249,10 @@
     svg.querySelectorAll('stop').forEach(el => { el.setAttribute('stop-color', color); el.style.removeProperty('stop-color'); });
   }
 
+  function widthOf(side) {
+    const v = parseFloat($(side + 'WidthNum').value);
+    return v >= 0.5 && v <= 14 ? v : parseFloat($(side + 'Width').value);
+  }
   const fmt = n => (Math.round(n * 10) / 10).toFixed(1).replace(/\.0$/, '');
 
   function render(side) {
@@ -256,7 +262,7 @@
     if (!st) { box.style.display = 'none'; box.innerHTML = ''; slider.hidden = true; sizeEl.textContent = ''; cap.textContent = ''; return; }
     let wIn, hIn, source;
     if (st.realW) { wIn = st.realW; hIn = st.realH; source = 'from file'; slider.hidden = true; }
-    else { wIn = parseFloat($(side + 'Width').value); hIn = wIn * st.aspect; source = 'set with slider'; slider.hidden = false; $(side + 'WidthOut').textContent = fmt(wIn) + '″'; }
+    else { wIn = widthOf(side); hIn = wIn * st.aspect; source = 'set by you'; slider.hidden = false; }
     const k = pxPerIn(), p = PLACE[side], wPx = wIn * k, hPx = hIn * k;
     p.cx = 550 + p.dx * k; const topPx = NECK_Y + p.top * k;
     box.style.left = ((p.cx - wPx / 2) / VB_W * 100) + '%';
@@ -278,11 +284,18 @@
       try {
         state[side] = prepare(await f.text());
         $(side + 'Logo').innerHTML = '';
-        if (!state[side].realW) $(side + 'Width').value = DEFAULT_W[side];
+        if (!state[side].realW) { $(side + 'Width').value = DEFAULT_W[side]; $(side + 'WidthNum').value = DEFAULT_W[side]; }
       } catch (err) { state[side] = null; $(side + 'Err').textContent = err.message; }
       render(side);
     });
-    $(side + 'Width').addEventListener('input', () => render(side));
+    const sl = $(side + 'Width'), num = $(side + 'WidthNum');
+    sl.addEventListener('input', () => { num.value = fmt(+sl.value); num.removeAttribute('aria-invalid'); render(side); });
+    num.addEventListener('input', () => {
+      const v = parseFloat(num.value);
+      if (!(v >= 0.5 && v <= 14)) { num.setAttribute('aria-invalid', 'true'); return; }
+      num.removeAttribute('aria-invalid'); sl.value = Math.min(12, Math.max(1, v)); render(side);
+    });
+    num.addEventListener('change', () => { if (num.getAttribute('aria-invalid')) { num.value = fmt(widthOf(side)); num.removeAttribute('aria-invalid'); } });
   });
   document.querySelectorAll('[data-clear]').forEach(b => b.addEventListener('click', () => {
     const s = b.dataset.clear; state[s] = null; $(s + 'File').value = ''; $(s + 'Err').textContent = ''; render(s);

@@ -11,6 +11,7 @@ A single-page tool for previewing embroidered logos on a T-shirt.
 - Right-chest placement follows the standard: 8″ down / 4″ over (S–L), 9″ down / 4.5″ over (XL–XXL)
 - **Shirt sizes** S–XXL (18″–26″ chest, laid flat); logos keep their real size
 - Warns when a logo is larger than a 9″ × 14″ embroidery area
+- Dark mode: follows your device, or switch Auto / Dark / Light with the button
 - Runs entirely in the browser; uploaded files never leave the device
 
 ## Use it

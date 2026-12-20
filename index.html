@@ -10,12 +10,18 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
 <meta name="claude:search" content="Mockup Maker, a T-shirt embroidery mockup tool. Upload separate front and back SVG logos, recolor the thread and the shirt, pick a shirt size from S to XXL, and see the logos placed to real scale on a right chest and upper back. Logos use the real size stored in the SVG, or a width slider when the file has none.">
 <style>
-  :root { --ink:#1B1B1A; --soft:#55534F; --line:#D8D6D0; --bg:#F3F2EE; --card:#FFFFFF; --accent:#2F6B4F; }
+  :root { color-scheme:light; --ink:#1B1B1A; --soft:#55534F; --line:#D8D6D0; --bg:#F3F2EE; --card:#FFFFFF; --field:#FFFFFF; --stage:#E9E8E3; --accent:#2F6B4F; --warn:#9A3412; }
+  :root[data-theme=dark] { color-scheme:dark; --ink:#ECEBE6; --soft:#A9A79F; --line:#3A3B36; --bg:#131412; --card:#1D1E1B; --field:#262723; --stage:#22231F; --accent:#6CC097; --warn:#F2A578; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme=light]) { color-scheme:dark; --ink:#ECEBE6; --soft:#A9A79F; --line:#3A3B36; --bg:#131412; --card:#1D1E1B; --field:#262723; --stage:#22231F; --accent:#6CC097; --warn:#F2A578; }
+  }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
   body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  header { padding:24px 32px 8px; }
+  header { padding:24px 32px 8px; display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  .theme { font:inherit; font-size:14px; display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:0 14px; border:1px solid var(--line); border-radius:22px; background:var(--card); color:var(--ink); cursor:pointer; }
+  .theme svg { width:18px; height:18px; }
   h1 { margin:0; font-size:26px; letter-spacing:-0.01em; }
   header p { margin:4px 0 0; color:var(--soft); }
   .controls { display:flex; flex-wrap:wrap; gap:16px; padding:16px 32px; }
@@ -24,44 +30,47 @@
   label { display:block; font-weight:600; margin:10px 0 6px; }
   input[type=file] { width:100%; font:inherit; }
   .row { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
-  input[type=color] { width:52px; height:40px; border:1px solid var(--line); border-radius:8px; padding:2px; background:#fff; cursor:pointer; }
+  input[type=color] { width:52px; height:40px; border:1px solid var(--line); border-radius:8px; padding:2px; background:var(--field); cursor:pointer; }
   .swatches { display:flex; gap:6px; flex-wrap:wrap; }
-  .swatches button { width:28px; height:28px; border-radius:50%; border:1px solid #0003; cursor:pointer; padding:0; }
+  .swatches button { width:28px; height:28px; border-radius:50%; border:1px solid color-mix(in srgb, var(--ink) 40%, transparent); cursor:pointer; padding:0; }
   .swatches button:focus-visible, button:focus-visible, input:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
   .sizes { border:0; margin:0; padding:0; display:flex; gap:6px; flex-wrap:wrap; }
   .sizes legend { font-weight:600; margin-bottom:8px; padding:0; }
   .sizes label { margin:0; font-weight:600; }
   .sizes input { position:absolute; opacity:0; width:1px; height:1px; }
-  .sizes span { display:inline-flex; align-items:center; justify-content:center; min-width:44px; height:44px; padding:0 8px; border:1px solid var(--line); border-radius:8px; cursor:pointer; background:#fff; }
-  .sizes input:checked + span { background:var(--ink); color:#fff; border-color:var(--ink); }
+  .sizes span { display:inline-flex; align-items:center; justify-content:center; min-width:44px; height:44px; padding:0 8px; border:1px solid var(--line); border-radius:8px; cursor:pointer; background:var(--field); }
+  .sizes input:checked + span { background:var(--ink); color:var(--bg); border-color:var(--ink); }
   .sizes input:focus-visible + span { outline:3px solid var(--accent); outline-offset:2px; }
-  .hex { width:150px; font:15px ui-monospace, Menlo, Consolas, monospace; padding:8px 10px; border:1px solid var(--line); border-radius:8px; }
-  .hex[aria-invalid=true] { border-color:#9A3412; }
+  .hex { width:150px; font:15px ui-monospace, Menlo, Consolas, monospace; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:var(--field); color:var(--ink); }
+  .hex[aria-invalid=true] { border-color:var(--warn); }
   .hint { font-size:13px; color:var(--soft); margin:6px 0 0; }
   .inch { display:inline-flex; align-items:center; gap:2px; font-weight:600; }
-  .inch input { width:4.2em; font:16px system-ui, sans-serif; font-variant-numeric:tabular-nums; padding:6px 6px; border:1px solid var(--line); border-radius:8px; text-align:right; }
-  .inch input[aria-invalid=true] { border-color:#9A3412; }
+  .inch input { width:4.2em; font:16px system-ui, sans-serif; font-variant-numeric:tabular-nums; padding:6px 6px; border:1px solid var(--line); border-radius:8px; text-align:right; background:var(--field); color:var(--ink); }
+  .inch input[aria-invalid=true] { border-color:var(--warn); }
   input[type=range] { flex:1 1 0; min-width:60px; accent-color:var(--accent); }
   .size { font-size:14px; color:var(--soft); margin-top:8px; min-height:1.4em; }
   .size b { color:var(--ink); }
-  .warn { color:#9A3412; font-weight:600; }
+  .warn { color:var(--warn); font-weight:600; }
   .clear { font:inherit; font-size:14px; background:none; border:1px solid var(--line); border-radius:8px; padding:6px 10px; cursor:pointer; color:var(--ink); }
   .stage { display:flex; flex-wrap:wrap; gap:24px; padding:8px 32px 32px; }
-  figure { margin:0; flex:1 1 420px; min-width:0; background:#E9E8E3; border-radius:12px; padding:16px; }
+  figure { margin:0; flex:1 1 420px; min-width:0; background:var(--stage); border-radius:12px; padding:16px; }
   figcaption { font-weight:700; font-size:18px; margin-bottom:6px; display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; }
   figcaption span { font-weight:400; font-size:14px; color:var(--soft); }
   .shirtbox { position:relative; width:100%; aspect-ratio:1100/1060; }
   .shirtbox > svg { position:absolute; inset:0; width:100%; height:100%; }
   .logo { position:absolute; display:none; }
   .logo svg { display:block; width:100%; height:100%; overflow:visible; }
-  .empty { position:absolute; left:50%; top:38%; transform:translate(-50%,-50%); color:#ffffffb0; font-size:14px; text-align:center; pointer-events:none; }
-  .err { color:#9A3412; font-size:14px; margin-top:6px; }
+  .empty { position:absolute; left:50%; top:38%; transform:translate(-50%,-50%); color:#fff; mix-blend-mode:difference; opacity:.75; font-size:14px; text-align:center; pointer-events:none; }
+  .err { color:var(--warn); font-size:14px; margin-top:6px; }
   footer { padding:0 32px 28px; color:var(--soft); font-size:14px; }
 </style>
 </head>
 <body>
 <header>
   <h1>Mockup Maker</h1>
+  <button type="button" class="theme" id="themeBtn" aria-label="Color theme: Auto">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><span id="themeTxt">Auto</span>
+  </button>
 </header>
 
 <section class="controls" aria-label="Settings">
@@ -345,6 +354,23 @@
     text.addEventListener('input', apply);
     text.addEventListener('change', () => { if (toHex(text.value)) text.value = pick.value.toUpperCase(); });
   });
+
+  // Theme: Auto (follows the device) → Dark → Light
+  const THEMES = ['auto', 'dark', 'light'], TNAME = { auto: 'Auto', dark: 'Dark', light: 'Light' };
+  let theme = 'auto';
+  try { const t = localStorage.getItem('mockupMaker.theme'); if (THEMES.includes(t)) theme = t; } catch (e) {}
+  function applyTheme() {
+    if (theme === 'auto') document.documentElement.removeAttribute('data-theme');
+    else document.documentElement.setAttribute('data-theme', theme);
+    $('themeTxt').textContent = TNAME[theme];
+    $('themeBtn').setAttribute('aria-label', 'Color theme: ' + TNAME[theme] + '. Click to change.');
+  }
+  $('themeBtn').addEventListener('click', () => {
+    theme = THEMES[(THEMES.indexOf(theme) + 1) % 3];
+    try { localStorage.setItem('mockupMaker.theme', theme); } catch (e) {}
+    applyTheme();
+  });
+  applyTheme();
 
   function setShirt(c) { document.querySelectorAll('.cloth').forEach(p => p.setAttribute('fill', c)); document.querySelectorAll('.clothStroke').forEach(p => p.setAttribute('stroke', c)); }
   $('shirtColor').addEventListener('input', e => setShirt(e.target.value));

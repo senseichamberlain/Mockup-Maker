@@ -34,6 +34,7 @@
   .sizes input { position:absolute; opacity:0; width:1px; height:1px; }
   .sizes span { display:inline-flex; align-items:center; justify-content:center; min-width:44px; height:44px; padding:0 8px; border:1px solid var(--line); border-radius:8px; cursor:pointer; background:var(--field); }
   .sizes input:checked + span { background:var(--ink); color:var(--bg); border-color:var(--ink); }
+  .types span { padding:0 7px; font-size:14px; }
   .sizes input:focus-visible + span { outline:3px solid var(--accent); outline-offset:2px; }
   .hex { width:150px; font:15px ui-monospace, Menlo, Consolas, monospace; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:var(--field); color:var(--ink); }
   .hex[aria-invalid=true] { border-color:var(--warn); }
@@ -94,7 +95,15 @@
   </div>
 
   <div class="panel">
-    <h2>Shirt size</h2>
+    <h2>Shirt type</h2>
+    <fieldset class="sizes types">
+      <legend class="sr">Shirt type</legend>
+      <label><input type="radio" name="type" value="crew" checked><span>Crew</span></label>
+      <label><input type="radio" name="type" value="vneck"><span>V-Neck</span></label>
+      <label><input type="radio" name="type" value="polo"><span>Polo</span></label>
+      <label><input type="radio" name="type" value="buttons"><span>Buttons</span></label>
+    </fieldset>
+    <h2 style="margin-top:16px">Shirt size</h2>
     <fieldset class="sizes">
       <legend class="sr">Shirt size</legend>
       <label><input type="radio" name="size" value="S"><span>S</span></label>
@@ -153,38 +162,79 @@
   const DEFAULT_W = { front: 3.5, back: 8 };
   const BODY = "M440,150 L215,205 L70,430 L180,492 L255,368 C250,560 246,800 246,1040 L854,1040 C854,800 850,560 845,368 L920,492 L1030,430 L885,205 L660,150 ";
 
+  // Shirt type: crew | vneck | polo | buttons (button-up)
+  let type = 'crew';
+  try { const t = localStorage.getItem('shirtMockup.type'); if (['crew','vneck','polo','buttons'].includes(t)) type = t; } catch (e) {}
+  const DARK = 'stroke="#000" stroke-opacity=".5" stroke-width="2"';
+  function closeNeck(side) { // how the body outline closes across the neck opening
+    if (side === 'back') return (type === 'polo' || type === 'buttons') ? 'Q550,180 440,150 Z' : 'Q550,188 440,150 Z';
+    if (type === 'vneck') return 'L550,310 L440,150 Z';
+    if (type === 'polo' || type === 'buttons') return 'Q550,232 440,150 Z';
+    return 'Q550,262 440,150 Z';
+  }
+  function band(d, w) { // a ribbed band in the shirt color with soft shading
+    return `<path class="clothStroke" d="${d}" fill="none" stroke="#161616" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="${d}" fill="none" stroke="#000" stroke-opacity=".28" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="${d}" fill="none" stroke="#000" stroke-opacity=".5" stroke-width="2" stroke-linejoin="round"/>`;
+  }
+  function piece(d) { return `<path class="cloth" d="${d}" fill="#161616"/><path d="${d}" fill="#000" fill-opacity=".08" ${DARK} stroke-linejoin="round"/>`; }
+  function buttonsAt(ys) { return ys.map(y => `<circle class="cloth" cx="550" cy="${y}" r="7" fill="#161616"/><circle cx="550" cy="${y}" r="7" fill="#fff" fill-opacity=".18" ${DARK}/>`).join(''); }
+  function collar(pointY, spread) { // two collar wings meeting at the placket
+    const l = `M438,146 C470,185 515,225 548,248 L${550 - spread},${pointY} C${478 - spread / 3},${pointY - 40} 430,230 414,190 Z`;
+    const r = `M662,146 C630,185 585,225 552,248 L${550 + spread},${pointY} C${622 + spread / 3},${pointY - 40} 670,230 686,190 Z`;
+    return piece(l) + piece(r);
+  }
+  function details(side) {
+    if (side === 'back') {
+      if (type === 'polo' || type === 'buttons') {
+        return band('M438,148 Q550,196 662,148', 34) + (type === 'buttons' ? `<path d="M232,262 L868,262" stroke="#000" stroke-opacity=".3" stroke-width="2"/>` : '');
+      }
+      return band('M440,150 Q550,188 660,150', 20);
+    }
+    if (type === 'vneck') {
+      const inner = 'M440,150 Q550,182 660,150 L550,310 Z';
+      return `<path class="cloth" d="${inner}" fill="#161616"/><path d="${inner}" fill="#000" opacity=".45"/>` + band('M440,150 L550,310 L660,150', 18);
+    }
+    const gap = `<path class="cloth" d="M440,150 Q550,178 660,150 Q550,232 440,150 Z" fill="#161616"/><path d="M440,150 Q550,178 660,150 Q550,232 440,150 Z" fill="#000" opacity=".45"/>`;
+    if (type === 'polo') {
+      return gap + band('M440,150 Q550,178 660,150', 26) + piece('M528,226 H572 V400 H528 Z') + buttonsAt([268, 314, 360]) + collar(300, 50);
+    }
+    if (type === 'buttons') {
+      return gap + band('M440,150 Q550,178 660,150', 26) + piece('M532,232 H568 V1040 H532 Z') + buttonsAt([300, 395, 490, 585, 680, 775, 870, 965]) + collar(292, 36);
+    }
+    const inner = 'M440,150 Q550,182 660,150 Q550,262 440,150 Z';
+    return `<path class="cloth" d="${inner}" fill="#161616"/><path d="${inner}" fill="#000" opacity=".45"/>` + band('M440,150 Q550,262 660,150', 20);
+  }
   function shirtSVG(side) {
-    const dip = side === 'front' ? 262 : 188;
-    const neck = `M440,150 Q550,${dip} 660,150`;
-    const innerD = `M440,150 Q550,182 660,150 Q550,${dip} 440,150 Z`;
-    const inner = side === 'front' ? `<path class="cloth" d="${innerD}" fill="#161616"/><path d="${innerD}" fill="#000" opacity=".45"/>` : '';
-    return `<svg viewBox="0 0 ${VB_W} ${VB_H}" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
-      <path class="cloth" d="${BODY}Q550,${dip} 440,150 Z" fill="#161616"/>
-      <path d="${BODY}Q550,${dip} 440,150 Z" fill="none" stroke="#000" stroke-opacity=".55" stroke-width="3" stroke-linejoin="round"/>
-      ${inner}
-      <path class="clothStroke" d="${neck}" fill="none" stroke="#161616" stroke-width="20" stroke-linecap="round"/>
-      <path d="${neck}" fill="none" stroke="#000" stroke-opacity=".28" stroke-width="20" stroke-linecap="round"/>
-      <path d="${neck}" fill="none" stroke="#000" stroke-opacity=".5" stroke-width="2"/>
-      <clipPath id="body-${side}"><path d="${BODY}Q550,${dip} 440,150 Z"/></clipPath>
+    const outline = BODY + closeNeck(side);
+    return `<svg class="shirtBase" viewBox="0 0 ${VB_W} ${VB_H}" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+      <path class="cloth" d="${outline}" fill="#161616"/>
+      <path d="${outline}" fill="none" stroke="#000" stroke-opacity=".55" stroke-width="3" stroke-linejoin="round"/>
+      <clipPath id="body-${side}"><path d="${outline}"/></clipPath>
       <g clip-path="url(#body-${side})">
         <path d="M180,492 L255,368 M920,492 L845,368" stroke="#000" stroke-opacity=".35" stroke-width="3"/>
         <path d="M54,407.1 L208,493.9 M1046,407.1 L892,493.9 M246,1012 L854,1012" stroke="#000" stroke-opacity=".22" stroke-width="8"/>
       </g>
+      ${details(side)}
     </svg>`;
   }
   // Lighting sits ABOVE the logo so thread and fabric of the same color look the same.
   function lightSVG(side) {
-    const dip = side === 'front' ? 262 : 188;
-    return `<svg viewBox="0 0 ${VB_W} ${VB_H}" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" style="pointer-events:none">
+    return `<svg class="shirtLight" viewBox="0 0 ${VB_W} ${VB_H}" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" style="pointer-events:none">
       <defs><radialGradient id="lit-${side}" cx="50%" cy="38%" r="70%"><stop offset="0" stop-color="#fff" stop-opacity=".10"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></radialGradient></defs>
-      <path d="${BODY}Q550,${dip} 440,150 Z" fill="url(#lit-${side})"/>
+      <path d="${BODY}${closeNeck(side)}" fill="url(#lit-${side})"/>
     </svg>`;
   }
-  ['front', 'back'].forEach(s => {
-    const box = document.getElementById(s + 'Box');
-    box.insertAdjacentHTML('afterbegin', shirtSVG(s));
-    box.querySelector('.logo').insertAdjacentHTML('afterend', lightSVG(s));
-  });
+  function drawShirts() {
+    ['front', 'back'].forEach(s => {
+      const box = document.getElementById(s + 'Box');
+      box.querySelectorAll('.shirtBase,.shirtLight').forEach(n => n.remove());
+      box.insertAdjacentHTML('afterbegin', shirtSVG(s));
+      box.querySelector('.logo').insertAdjacentHTML('afterend', lightSVG(s));
+    });
+  }
+  drawShirts();
+
 
   const state = { front: null, back: null }; // {svg, aspect, realW, realH}
   const $ = id => document.getElementById(id);
@@ -394,6 +444,14 @@
   }
   document.querySelectorAll('input[name=size]').forEach(r => r.addEventListener('change', () => setSize(r.value)));
   setSize(size);
+  function setType(v) {
+    type = v;
+    document.querySelectorAll('input[name=type]').forEach(r => { r.checked = r.value === v; });
+    try { localStorage.setItem('shirtMockup.type', v); } catch (e) {}
+    drawShirts(); setShirt($('shirtColor').value);
+  }
+  document.querySelectorAll('input[name=type]').forEach(r => r.addEventListener('change', () => setType(r.value)));
+  setType(type);
   setShirt($('shirtColor').value);
   render('front'); render('back');
 })();

@@ -9,6 +9,7 @@ A single-page tool for previewing embroidered logos on a T-shirt.
 - Logos are drawn at their **real size** when the SVG's width/height use real units (in, mm, cm, pt, pc); otherwise a **width slider** appears
 - Pick any **thread color** and **shirt color** (picker, hex/rgb/name, or swatches of recent and common colors)
 - Right-chest placement follows the standard: 8″ down / 4″ over (S–L), 9″ down / 4.5″ over (XL–XXL)
+- **Shirt types**: Crew, V-Neck, Polo, Buttons (button-up)
 - **Shirt sizes** S–XXL (18″–26″ chest, laid flat); logos keep their real size
 - Warns when a logo is larger than a 9″ × 14″ embroidery area
 - Dark theme

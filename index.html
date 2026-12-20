@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mockup Maker</title>
-<meta name="claude:search" content="Mockup Maker, a T-shirt embroidery mockup tool. Upload separate front and back SVG logos, recolor the thread and the shirt, pick a shirt size from S to XXL, and see the logos placed to real scale on a left chest and upper back. Logos use the real size stored in the SVG, or a width slider when the file has none.">
+<meta name="claude:search" content="Mockup Maker, a T-shirt embroidery mockup tool. Upload separate front and back SVG logos, recolor the thread and the shirt, pick a shirt size from S to XXL, and see the logos placed to real scale on a right chest and upper back. Logos use the real size stored in the SVG, or a width slider when the file has none.">
 <style>
   :root { --ink:#1B1B1A; --soft:#55534F; --line:#D8D6D0; --bg:#F3F2EE; --card:#FFFFFF; --accent:#2F6B4F; }
   * { box-sizing: border-box; }
@@ -62,7 +62,7 @@
 
 <section class="controls" aria-label="Settings">
   <div class="panel">
-    <h2>Front · left chest</h2>
+    <h2>Front · right chest</h2>
     <label for="frontFile" class="sr">Front SVG</label>
     <input id="frontFile" type="file" accept=".svg,image/svg+xml">
     <div id="frontErr" class="err" role="alert"></div>
@@ -141,10 +141,11 @@
   try { const v = localStorage.getItem('shirtMockup.size'); if (SIZES[v]) size = v; } catch (e) {}
   const pxPerIn = () => TORSO_PX / SIZES[size];
   const MAX_W = 9, MAX_H = 14; // machine embroidery area, inches
-  const PLACE = { // logo anchor in inches: right of center, below the shoulder line
-    front: { dx: 4.0, top: 6.3 },   // wearer's left chest
-    back:  { dx: 0,   top: 4.9 }    // upper back, a few inches below the collar
-  };
+  // Front: wearer's RIGHT chest (viewer's left). Standard no-pocket tee placement:
+  // logo center 8" down from the shoulder/collar point and 4" from center (S–L),
+  // 9" down and 4.5" over for XL–XXL.
+  const CHEST = { S: [8, 4], M: [8, 4], L: [8, 4], XL: [9, 4.5], XXL: [9, 4.5] };
+  const BACK_TOP = 4.9; // upper back: top of logo, inches below the shoulder line
   const DEFAULT_W = { front: 3.5, back: 8 };
   const BODY = "M440,150 L215,205 L70,430 L180,492 L255,368 C250,560 246,800 246,1040 L854,1040 C854,800 850,560 845,368 L920,492 L1030,430 L885,205 L660,150 ";
 
@@ -263,8 +264,11 @@
     let wIn, hIn, source;
     if (st.realW) { wIn = st.realW; hIn = st.realH; source = 'from file'; slider.hidden = true; }
     else { wIn = widthOf(side); hIn = wIn * st.aspect; source = 'set by you'; slider.hidden = false; }
-    const k = pxPerIn(), p = PLACE[side], wPx = wIn * k, hPx = hIn * k;
-    p.cx = 550 + p.dx * k; const topPx = NECK_Y + p.top * k;
+    const k = pxPerIn(), wPx = wIn * k, hPx = hIn * k;
+    let cx, topPx;
+    if (side === 'front') { const [down, over] = CHEST[size]; cx = 550 - over * k; topPx = NECK_Y + down * k - hPx / 2; }
+    else { cx = 550; topPx = NECK_Y + BACK_TOP * k; }
+    const p = { cx };
     box.style.left = ((p.cx - wPx / 2) / VB_W * 100) + '%';
     box.style.top = (topPx / VB_H * 100) + '%';
     box.style.width = (wPx / VB_W * 100) + '%';

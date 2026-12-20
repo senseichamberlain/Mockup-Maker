@@ -161,6 +161,9 @@
   const BACK_TOP = 4.9; // upper back: top of logo, inches below the shoulder line
   const DEFAULT_W = { front: 3.5, back: 8 };
   const BODY = "M440,150 L215,205 L70,430 L180,492 L255,368 C250,560 246,800 246,1040 L854,1040 C854,800 850,560 845,368 L920,492 L1030,430 L885,205 L660,150 ";
+  // Long sleeves (button-up): shoulder → down to the cuff → back up the inside of the arm to the armpit
+  const BODY_LONG = "M440,150 L215,205 C150,420 95,700 58,982 L152,996 C175,760 215,540 255,368 C250,560 246,800 246,1040 L854,1040 C854,800 850,560 845,368 C885,540 925,760 948,996 L1042,982 C1005,700 950,420 885,205 L660,150 ";
+  const bodyPath = () => type === 'buttons' ? BODY_LONG : BODY;
 
   // Shirt type: crew | vneck | polo | buttons (button-up)
   let type = 'crew';
@@ -206,14 +209,18 @@
     return `<path class="cloth" d="${inner}" fill="#161616"/><path d="${inner}" fill="#000" opacity=".45"/>` + band('M440,150 Q550,262 660,150', 20);
   }
   function shirtSVG(side) {
-    const outline = BODY + closeNeck(side);
+    const outline = bodyPath() + closeNeck(side);
     return `<svg class="shirtBase" viewBox="0 0 ${VB_W} ${VB_H}" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
       <path class="cloth" d="${outline}" fill="#161616"/>
       <path d="${outline}" fill="none" stroke="#000" stroke-opacity=".55" stroke-width="3" stroke-linejoin="round"/>
       <clipPath id="body-${side}"><path d="${outline}"/></clipPath>
       <g clip-path="url(#body-${side})">
-        <path d="M180,492 L255,368 M920,492 L845,368" stroke="#000" stroke-opacity=".35" stroke-width="3"/>
-        <path d="M54,407.1 L208,493.9 M1046,407.1 L892,493.9 M246,1012 L854,1012" stroke="#000" stroke-opacity=".22" stroke-width="8"/>
+        ${type === 'buttons'
+          ? `<path d="M235,300 C228,330 236,350 255,368 M865,300 C872,330 864,350 845,368" fill="none" stroke="#000" stroke-opacity=".3" stroke-width="2"/>
+             <path d="M40,936 L180,957 M1060,936 L920,957" stroke="#000" stroke-opacity=".35" stroke-width="2"/>
+             <path d="M246,1012 L854,1012" stroke="#000" stroke-opacity=".22" stroke-width="8"/>`
+          : `<path d="M180,492 L255,368 M920,492 L845,368" stroke="#000" stroke-opacity=".35" stroke-width="3"/>
+             <path d="M54,407.1 L208,493.9 M1046,407.1 L892,493.9 M246,1012 L854,1012" stroke="#000" stroke-opacity=".22" stroke-width="8"/>`}
       </g>
       ${details(side)}
     </svg>`;
@@ -222,7 +229,7 @@
   function lightSVG(side) {
     return `<svg class="shirtLight" viewBox="0 0 ${VB_W} ${VB_H}" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" style="pointer-events:none">
       <defs><radialGradient id="lit-${side}" cx="50%" cy="38%" r="70%"><stop offset="0" stop-color="#fff" stop-opacity=".10"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></radialGradient></defs>
-      <path d="${BODY}${closeNeck(side)}" fill="url(#lit-${side})"/>
+      <path d="${bodyPath()}${closeNeck(side)}" fill="url(#lit-${side})"/>
     </svg>`;
   }
   function drawShirts() {

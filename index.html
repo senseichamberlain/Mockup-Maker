@@ -34,7 +34,8 @@
   .hex { width:150px; font:15px ui-monospace, Menlo, Consolas, monospace; padding:8px 10px; border:1px solid var(--line); border-radius:8px; }
   .hex[aria-invalid=true] { border-color:#9A3412; }
   .hint { font-size:13px; color:var(--soft); margin:6px 0 0; }
-  input[type=range] { flex:1 1 160px; accent-color:var(--accent); }
+  .inch { min-width:3.2em; font-weight:600; font-variant-numeric:tabular-nums; text-align:right; }
+  input[type=range] { flex:1 1 0; min-width:60px; accent-color:var(--accent); }
   .size { font-size:14px; color:var(--soft); margin-top:8px; min-height:1.4em; }
   .size b { color:var(--ink); }
   .warn { color:#9A3412; font-weight:600; }
@@ -63,9 +64,10 @@
     <label for="frontFile" class="sr">Front SVG</label>
     <input id="frontFile" type="file" accept=".svg,image/svg+xml">
     <div id="frontErr" class="err" role="alert"></div>
-    <div id="frontSlider" class="row" hidden>
+    <div id="frontSlider" class="row" style="flex-wrap:nowrap" hidden>
       <label for="frontWidth" style="margin:10px 0 0">Width</label>
-      <input id="frontWidth" type="range" min="1" max="12" step="0.1" value="3.5">
+      <input id="frontWidth" type="range" min="1" max="12" step="0.1" value="3.5" aria-describedby="frontWidthOut">
+      <output id="frontWidthOut" for="frontWidth" class="inch"></output>
     </div>
     <div id="frontSize" class="size" aria-live="polite"></div>
     <button class="clear" type="button" data-clear="front">Remove</button>
@@ -76,9 +78,10 @@
     <label for="backFile" class="sr">Back SVG</label>
     <input id="backFile" type="file" accept=".svg,image/svg+xml">
     <div id="backErr" class="err" role="alert"></div>
-    <div id="backSlider" class="row" hidden>
+    <div id="backSlider" class="row" style="flex-wrap:nowrap" hidden>
       <label for="backWidth" style="margin:10px 0 0">Width</label>
-      <input id="backWidth" type="range" min="1" max="12" step="0.1" value="8">
+      <input id="backWidth" type="range" min="1" max="12" step="0.1" value="8" aria-describedby="backWidthOut">
+      <output id="backWidthOut" for="backWidth" class="inch"></output>
     </div>
     <div id="backSize" class="size" aria-live="polite"></div>
     <button class="clear" type="button" data-clear="back">Remove</button>
@@ -253,7 +256,7 @@
     if (!st) { box.style.display = 'none'; box.innerHTML = ''; slider.hidden = true; sizeEl.textContent = ''; cap.textContent = ''; return; }
     let wIn, hIn, source;
     if (st.realW) { wIn = st.realW; hIn = st.realH; source = 'from file'; slider.hidden = true; }
-    else { wIn = parseFloat($(side + 'Width').value); hIn = wIn * st.aspect; source = 'set with slider'; slider.hidden = false; }
+    else { wIn = parseFloat($(side + 'Width').value); hIn = wIn * st.aspect; source = 'set with slider'; slider.hidden = false; $(side + 'WidthOut').textContent = fmt(wIn) + '″'; }
     const k = pxPerIn(), p = PLACE[side], wPx = wIn * k, hPx = hIn * k;
     p.cx = 550 + p.dx * k; const topPx = NECK_Y + p.top * k;
     box.style.left = ((p.cx - wPx / 2) / VB_W * 100) + '%';

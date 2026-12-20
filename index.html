@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup Maker</title>
+<meta name="claude:search" content="Mockup Maker, a T-shirt embroidery mockup tool. Upload separate front and back SVG logos, recolor the thread and the shirt, pick a shirt size from S to XXL, and see the logos placed to real scale on a left chest and upper back. Logos use the real size stored in the SVG, or a width slider when the file has none.">
+<style>
+  :root { --ink:#1B1B1A; --soft:#55534F; --line:#D8D6D0; --bg:#F3F2EE; --card:#FFFFFF; --accent:#2F6B4F; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { padding:24px 32px 8px; }
+  h1 { margin:0; font-size:26px; letter-spacing:-0.01em; }
+  header p { margin:4px 0 0; color:var(--soft); }
+  .controls { display:flex; flex-wrap:wrap; gap:16px; padding:16px 32px; }
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px 18px; flex:1 1 280px; min-width:0; }
+  .panel h2 { margin:0 0 10px; font-size:15px; text-transform:uppercase; letter-spacing:.06em; color:var(--soft); }
+  label { display:block; font-weight:600; margin:10px 0 6px; }
+  input[type=file] { width:100%; font:inherit; }
+  .row { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  input[type=color] { width:52px; height:40px; border:1px solid var(--line); border-radius:8px; padding:2px; background:#fff; cursor:pointer; }
+  .swatches { display:flex; gap:6px; flex-wrap:wrap; }
+  .swatches button { width:28px; height:28px; border-radius:50%; border:1px solid #0003; cursor:pointer; padding:0; }
+  .swatches button:focus-visible, button:focus-visible, input:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+  .sizes { border:0; margin:0; padding:0; display:flex; gap:6px; flex-wrap:wrap; }
+  .sizes legend { font-weight:600; margin-bottom:8px; padding:0; }
+  .sizes label { margin:0; font-weight:600; }
+  .sizes input { position:absolute; opacity:0; width:1px; height:1px; }
+  .sizes span { display:inline-flex; align-items:center; justify-content:center; min-width:44px; height:44px; padding:0 8px; border:1px solid var(--line); border-radius:8px; cursor:pointer; background:#fff; }
+  .sizes input:checked + span { background:var(--ink); color:#fff; border-color:var(--ink); }
+  .sizes input:focus-visible + span { outline:3px solid var(--accent); outline-offset:2px; }
+  .hex { width:150px; font:15px ui-monospace, Menlo, Consolas, monospace; padding:8px 10px; border:1px solid var(--line); border-radius:8px; }
+  .hex[aria-invalid=true] { border-color:#9A3412; }
+  .hint { font-size:13px; color:var(--soft); margin:6px 0 0; }
+  input[type=range] { flex:1 1 160px; accent-color:var(--accent); }
+  .size { font-size:14px; color:var(--soft); margin-top:8px; min-height:1.4em; }
+  .size b { color:var(--ink); }
+  .warn { color:#9A3412; font-weight:600; }
+  .clear { font:inherit; font-size:14px; background:none; border:1px solid var(--line); border-radius:8px; padding:6px 10px; cursor:pointer; color:var(--ink); }
+  .stage { display:flex; flex-wrap:wrap; gap:24px; padding:8px 32px 32px; }
+  figure { margin:0; flex:1 1 420px; min-width:0; background:#E9E8E3; border-radius:12px; padding:16px; }
+  figcaption { font-weight:700; font-size:18px; margin-bottom:6px; display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+  figcaption span { font-weight:400; font-size:14px; color:var(--soft); }
+  .shirtbox { position:relative; width:100%; aspect-ratio:1100/1060; }
+  .shirtbox > svg { position:absolute; inset:0; width:100%; height:100%; }
+  .logo { position:absolute; display:none; }
+  .logo svg { display:block; width:100%; height:100%; overflow:visible; }
+  .empty { position:absolute; left:50%; top:38%; transform:translate(-50%,-50%); color:#ffffffb0; font-size:14px; text-align:center; pointer-events:none; }
+  .err { color:#9A3412; font-size:14px; margin-top:6px; }
+  footer { padding:0 32px 28px; color:var(--soft); font-size:14px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Mockup Maker</h1>
+</header>
+
+<section class="controls" aria-label="Settings">
+  <div class="panel">
+    <h2>Front · left chest</h2>
+    <label for="frontFile" class="sr">Front SVG</label>
+    <input id="frontFile" type="file" accept=".svg,image/svg+xml">
+    <div id="frontErr" class="err" role="alert"></div>
+    <div id="frontSlider" class="row" hidden>
+      <label for="frontWidth" style="margin:10px 0 0">Width</label>
+      <input id="frontWidth" type="range" min="1" max="12" step="0.1" value="3.5">
+    </div>
+    <div id="frontSize" class="size" aria-live="polite"></div>
+    <button class="clear" type="button" data-clear="front">Remove</button>
+  </div>
+
+  <div class="panel">
+    <h2>Back · upper back</h2>
+    <label for="backFile" class="sr">Back SVG</label>
+    <input id="backFile" type="file" accept=".svg,image/svg+xml">
+    <div id="backErr" class="err" role="alert"></div>
+    <div id="backSlider" class="row" hidden>
+      <label for="backWidth" style="margin:10px 0 0">Width</label>
+      <input id="backWidth" type="range" min="1" max="12" step="0.1" value="8">
+    </div>
+    <div id="backSize" class="size" aria-live="polite"></div>
+    <button class="clear" type="button" data-clear="back">Remove</button>
+  </div>
+
+  <div class="panel">
+    <h2>Shirt size</h2>
+    <fieldset class="sizes">
+      <legend class="sr">Shirt size</legend>
+      <label><input type="radio" name="size" value="S"><span>S</span></label>
+      <label><input type="radio" name="size" value="M"><span>M</span></label>
+      <label><input type="radio" name="size" value="L" checked><span>L</span></label>
+      <label><input type="radio" name="size" value="XL"><span>XL</span></label>
+      <label><input type="radio" name="size" value="XXL"><span>XXL</span></label>
+    </fieldset>
+  </div>
+
+  <div class="panel">
+    <h2>Color</h2>
+    <label for="logoColor">Thread</label>
+    <div class="row">
+      <input id="logoColor" type="color" value="#ffffff" aria-label="Pick any color">
+      <input id="logoColorText" class="hex" type="text" value="#FFFFFF" spellcheck="false" autocomplete="off" aria-label="Type any color (hex, rgb or name)">
+      <div class="swatches" data-for="logoColor"></div>
+    </div>
+    <label for="shirtColor">Shirt</label>
+    <div class="row">
+      <input id="shirtColor" type="color" value="#161616" aria-label="Pick any color">
+      <input id="shirtColorText" class="hex" type="text" value="#161616" spellcheck="false" autocomplete="off" aria-label="Type any color (hex, rgb or name)">
+      <div class="swatches" data-for="shirtColor"></div>
+    </div>
+  </div>
+</section>
+
+<main class="stage">
+  <figure>
+    <figcaption>Front <span id="frontCap"></span></figcaption>
+    <div class="shirtbox" id="frontBox"><div class="logo" id="frontLogo"></div><div class="empty" id="frontEmpty">No logo</div></div>
+  </figure>
+  <figure>
+    <figcaption>Back <span id="backCap"></span></figcaption>
+    <div class="shirtbox" id="backBox"><div class="logo" id="backLogo"></div><div class="empty" id="backEmpty">No logo</div></div>
+  </figure>
+</main>
+
+
+
+<script>
+(() => {
+  // Shirt drawing: viewBox 1100 x 1060; torso 600 px = 21 in → 28.571 px per inch.
+  const VB_W = 1100, VB_H = 1060, TORSO_PX = 600, NECK_Y = 150;
+  // Chest width laid flat (armpit to armpit), typical adult tee
+  const SIZES = { S: 18, M: 20, L: 22, XL: 24, XXL: 26 };
+  let size = 'L';
+  try { const v = localStorage.getItem('shirtMockup.size'); if (SIZES[v]) size = v; } catch (e) {}
+  const pxPerIn = () => TORSO_PX / SIZES[size];
+  const MAX_W = 9, MAX_H = 14; // machine embroidery area, inches
+  const PLACE = { // logo anchor in inches: right of center, below the shoulder line
+    front: { dx: 4.0, top: 6.3 },   // wearer's left chest
+    back:  { dx: 0,   top: 4.9 }    // upper back, a few inches below the collar
+  };
+  const DEFAULT_W = { front: 3.5, back: 8 };
+  const BODY = "M440,150 L215,205 L70,430 L180,492 L255,368 C250,560 246,800 246,1040 L854,1040 C854,800 850,560 845,368 L920,492 L1030,430 L885,205 L660,150 ";
+
+  function shirtSVG(side) {
+    const dip = side === 'front' ? 262 : 188;
+    const neck = `M440,150 Q550,${dip} 660,150`;
+    const innerD = `M440,150 Q550,182 660,150 Q550,${dip} 440,150 Z`;
+    const inner = side === 'front' ? `<path class="cloth" d="${innerD}" fill="#161616"/><path d="${innerD}" fill="#000" opacity=".45"/>` : '';
+    return `<svg viewBox="0 0 ${VB_W} ${VB_H}" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <radialGradient id="lit-${side}" cx="50%" cy="38%" r="70%"><stop offset="0" stop-color="#fff" stop-opacity=".10"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></radialGradient>
+      </defs>
+      <path class="cloth" d="${BODY}Q550,${dip} 440,150 Z" fill="#161616"/>
+      <path d="${BODY}Q550,${dip} 440,150 Z" fill="url(#lit-${side})" stroke="#000" stroke-opacity=".55" stroke-width="3" stroke-linejoin="round"/>
+      ${inner}
+      <path class="clothStroke" d="${neck}" fill="none" stroke="#161616" stroke-width="20" stroke-linecap="round"/>
+      <path d="${neck}" fill="none" stroke="#000" stroke-opacity=".28" stroke-width="20" stroke-linecap="round"/>
+      <path d="${neck}" fill="none" stroke="#000" stroke-opacity=".5" stroke-width="2"/>
+      <path d="M180,492 L255,368 M920,492 L845,368" stroke="#000" stroke-opacity=".35" stroke-width="3"/>
+      <path d="M95,442 L190,497 M1005,442 L910,497 M246,1012 L854,1012" stroke="#000" stroke-opacity=".22" stroke-width="8" stroke-linecap="butt"/>
+    </svg>`;
+  }
+  ['front', 'back'].forEach(s => document.getElementById(s + 'Box').insertAdjacentHTML('afterbegin', shirtSVG(s)));
+
+  const state = { front: null, back: null }; // {svg, aspect, realW, realH}
+  const $ = id => document.getElementById(id);
+
+  // ---- size parsing ----
+  const UNIT_IN = { in: 1, mm: 1 / 25.4, cm: 1 / 2.54, pt: 1 / 72, pc: 1 / 6 };
+  function parseLen(v) {
+    if (!v) return null;
+    const m = String(v).trim().match(/^([0-9]*\.?[0-9]+(?:e[-+]?\d+)?)\s*([a-z%]*)$/i);
+    if (!m) return null;
+    return { n: parseFloat(m[1]), unit: m[2].toLowerCase() };
+  }
+
+  // ---- sanitize + prepare an uploaded SVG ----
+  const SHAPES = 'path,rect,circle,ellipse,polygon,polyline,line,text,tspan,use';
+  function prepare(text) {
+    const doc = new DOMParser().parseFromString(text, 'image/svg+xml');
+    const svg = doc.documentElement;
+    if (!svg || svg.nodeName.toLowerCase() !== 'svg' || doc.querySelector('parsererror')) throw new Error('That file isn’t a readable SVG.');
+    // strip anything that could run code or load outside content
+    svg.querySelectorAll('script,foreignObject,iframe,object,embed,audio,video').forEach(n => n.remove());
+    svg.querySelectorAll('*').forEach(el => {
+      [...el.attributes].forEach(a => {
+        const name = a.name.toLowerCase(), val = a.value.trim().toLowerCase();
+        if (name.startsWith('on')) el.removeAttribute(a.name);
+        if ((name === 'href' || name === 'xlink:href') && !(val.startsWith('#') || val.startsWith('data:image/'))) el.removeAttribute(a.name);
+      });
+    });
+    [...svg.attributes].forEach(a => { if (a.name.toLowerCase().startsWith('on')) svg.removeAttribute(a.name); });
+
+    // real size
+    const wl = parseLen(svg.getAttribute('width')), hl = parseLen(svg.getAttribute('height'));
+    let vb = (svg.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number);
+    if (vb.length !== 4 || vb.some(isNaN) || vb[2] <= 0 || vb[3] <= 0) {
+      const w = wl && wl.unit !== '%' ? wl.n : 100, h = hl && hl.unit !== '%' ? hl.n : 100;
+      vb = [0, 0, w, h];
+      svg.setAttribute('viewBox', vb.join(' '));
+    }
+    let realW = null, realH = null;
+    if (wl && UNIT_IN[wl.unit]) realW = wl.n * UNIT_IN[wl.unit];
+    if (hl && UNIT_IN[hl.unit]) realH = hl.n * UNIT_IN[hl.unit];
+    const aspect = vb[3] / vb[2];
+    if (realW && !realH) realH = realW * aspect;
+    if (realH && !realW) realW = realH / aspect;
+
+    svg.removeAttribute('width'); svg.removeAttribute('height');
+    svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+
+    // Work out which shapes are painted (fill / stroke) using the browser's own styling, then make it explicit.
+    const probe = document.createElement('div');
+    probe.style.cssText = 'position:absolute;left:-9999px;top:0;width:200px;height:200px;visibility:hidden';
+    probe.appendChild(document.importNode(svg, true));
+    document.body.appendChild(probe);
+    const live = probe.firstChild;
+    const liveEls = live.querySelectorAll(SHAPES), srcEls = svg.querySelectorAll(SHAPES);
+    liveEls.forEach((el, i) => {
+      const cs = getComputedStyle(el), src = srcEls[i];
+      const fillOn = cs.fill && cs.fill !== 'none' && parseFloat(cs.fillOpacity) !== 0;
+      const strokeOn = cs.stroke && cs.stroke !== 'none' && parseFloat(cs.strokeWidth) > 0 && parseFloat(cs.strokeOpacity) !== 0;
+      src.setAttribute('data-f', fillOn ? '1' : '0');
+      src.setAttribute('data-s', strokeOn ? '1' : '0');
+      if (strokeOn) src.setAttribute('stroke-width', cs.strokeWidth);
+      if (!fillOn) src.setAttribute('fill', 'none');
+      if (!strokeOn) src.setAttribute('stroke', 'none');
+      src.style.removeProperty('fill'); src.style.removeProperty('stroke');
+      src.removeAttribute('class');
+    });
+    probe.remove();
+    svg.querySelectorAll('style').forEach(n => n.remove()); // class colors are now explicit
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', 'Uploaded logo');
+    return { svg, aspect, realW, realH };
+  }
+
+  function recolor(svg, color) {
+    svg.querySelectorAll('[data-f="1"]').forEach(el => { el.setAttribute('fill', color); el.removeAttribute('fill-opacity'); });
+    svg.querySelectorAll('[data-s="1"]').forEach(el => el.setAttribute('stroke', color));
+    // shapes inside <defs>/<use> or gradients: flatten gradient stops too
+    svg.querySelectorAll('stop').forEach(el => { el.setAttribute('stop-color', color); el.style.removeProperty('stop-color'); });
+  }
+
+  const fmt = n => (Math.round(n * 10) / 10).toFixed(1).replace(/\.0$/, '');
+
+  function render(side) {
+    const st = state[side], box = $(side + 'Logo');
+    const sizeEl = $(side + 'Size'), cap = $(side + 'Cap'), slider = $(side + 'Slider');
+    $(side + 'Empty').style.display = st ? 'none' : '';
+    if (!st) { box.style.display = 'none'; box.innerHTML = ''; slider.hidden = true; sizeEl.textContent = ''; cap.textContent = ''; return; }
+    let wIn, hIn, source;
+    if (st.realW) { wIn = st.realW; hIn = st.realH; source = 'from file'; slider.hidden = true; }
+    else { wIn = parseFloat($(side + 'Width').value); hIn = wIn * st.aspect; source = 'set with slider'; slider.hidden = false; }
+    const k = pxPerIn(), p = PLACE[side], wPx = wIn * k, hPx = hIn * k;
+    p.cx = 550 + p.dx * k; const topPx = NECK_Y + p.top * k;
+    box.style.left = ((p.cx - wPx / 2) / VB_W * 100) + '%';
+    box.style.top = (topPx / VB_H * 100) + '%';
+    box.style.width = (wPx / VB_W * 100) + '%';
+    box.style.height = (hPx / VB_H * 100) + '%';
+    box.style.display = 'block';
+    recolor(st.svg, $('logoColor').value);
+    if (!box.firstChild) box.appendChild(st.svg);
+    const tooBig = wIn > MAX_W || hIn > MAX_H;
+    sizeEl.innerHTML = tooBig ? `<span class="warn">Over 9″ × 14″</span>` : '';
+    cap.textContent = `${fmt(wIn)}″ × ${fmt(hIn)}″`;
+  }
+
+  ['front', 'back'].forEach(side => {
+    $(side + 'File').addEventListener('change', async e => {
+      const f = e.target.files[0]; $(side + 'Err').textContent = '';
+      if (!f) return;
+      try {
+        state[side] = prepare(await f.text());
+        $(side + 'Logo').innerHTML = '';
+        if (!state[side].realW) $(side + 'Width').value = DEFAULT_W[side];
+      } catch (err) { state[side] = null; $(side + 'Err').textContent = err.message; }
+      render(side);
+    });
+    $(side + 'Width').addEventListener('input', () => render(side));
+  });
+  document.querySelectorAll('[data-clear]').forEach(b => b.addEventListener('click', () => {
+    const s = b.dataset.clear; state[s] = null; $(s + 'File').value = ''; $(s + 'Err').textContent = ''; render(s);
+  }));
+
+  // any CSS color -> #rrggbb (null if not a color)
+  const cv = document.createElement('canvas').getContext('2d');
+  function toHex(str) {
+    str = String(str).trim(); if (!str) return null;
+    if (/^[0-9a-f]{3}([0-9a-f]{3})?$/i.test(str)) str = '#' + str;
+    if (!CSS.supports('color', str)) return null;
+    cv.fillStyle = '#000'; cv.fillStyle = str;
+    const v = cv.fillStyle; // #rrggbb or rgba(...)
+    if (v.startsWith('#')) return v.toLowerCase();
+    const m = v.match(/[\d.]+/g); if (!m) return null;
+    return '#' + m.slice(0, 3).map(n => Math.round(+n).toString(16).padStart(2, '0')).join('');
+  }
+  ['logoColor', 'shirtColor'].forEach(id => {
+    const pick = $(id), text = $(id + 'Text');
+    pick.addEventListener('input', () => { text.value = pick.value.toUpperCase(); text.removeAttribute('aria-invalid'); });
+    const apply = () => {
+      const hex = toHex(text.value);
+      if (!hex) { text.setAttribute('aria-invalid', 'true'); return; }
+      text.removeAttribute('aria-invalid');
+      if (pick.value !== hex) { pick.value = hex; pick.dispatchEvent(new Event('input')); }
+    };
+    text.addEventListener('input', apply);
+    text.addEventListener('change', () => { if (toHex(text.value)) text.value = pick.value.toUpperCase(); });
+  });
+
+  function setShirt(c) { document.querySelectorAll('.cloth').forEach(p => p.setAttribute('fill', c)); document.querySelectorAll('.clothStroke').forEach(p => p.setAttribute('stroke', c)); }
+  $('shirtColor').addEventListener('input', e => setShirt(e.target.value));
+  $('logoColor').addEventListener('input', () => { render('front'); render('back'); });
+
+  // Swatches: recently used colors first, then the most common ones, 6 in all.
+  const COMMON = {
+    logoColor: [['#ffffff', 'White'], ['#111111', 'Black'], ['#c8a24a', 'Gold'], ['#b23a3a', 'Red'], ['#9aa0a6', 'Silver'], ['#1f2a44', 'Navy']],
+    shirtColor: [['#161616', 'Black'], ['#f4f4f2', 'White'], ['#1f2a44', 'Navy'], ['#5a5d61', 'Charcoal'], ['#2f6b4f', 'Forest green'], ['#7a1f2b', 'Maroon']]
+  };
+  const SLOTS = 6, KEY = id => 'shirtMockup.recent.' + id;
+  const recent = {};
+  ['logoColor', 'shirtColor'].forEach(id => {
+    try { recent[id] = JSON.parse(localStorage.getItem(KEY(id)) || '[]').filter(h => /^#[0-9a-f]{6}$/.test(h)); }
+    catch (e) { recent[id] = []; }
+  });
+  function nameOf(id, hex) { const c = COMMON[id].find(([h]) => h === hex); return c ? c[1] : hex.toUpperCase(); }
+  function drawSwatches(id) {
+    const wrap = document.querySelector(`.swatches[data-for="${id}"]`), target = $(id);
+    const list = [...recent[id]];
+    for (const [h] of COMMON[id]) { if (list.length >= SLOTS) break; if (!list.includes(h)) list.push(h); }
+    wrap.innerHTML = '';
+    list.slice(0, SLOTS).forEach(hex => {
+      const b = document.createElement('button');
+      const label = nameOf(id, hex) + (recent[id].includes(hex) ? ' (recently used)' : '');
+      b.type = 'button'; b.style.background = hex; b.title = label; b.setAttribute('aria-label', label);
+      b.addEventListener('click', () => { target.value = hex; target.dispatchEvent(new Event('input')); remember(id, hex); });
+      wrap.appendChild(b);
+    });
+  }
+  function remember(id, hex) {
+    hex = hex.toLowerCase();
+    recent[id] = [hex, ...recent[id].filter(h => h !== hex)].slice(0, SLOTS);
+    try { localStorage.setItem(KEY(id), JSON.stringify(recent[id])); } catch (e) {}
+    drawSwatches(id);
+  }
+  ['logoColor', 'shirtColor'].forEach(id => {
+    drawSwatches(id);
+    $(id).addEventListener('change', () => remember(id, $(id).value));            // picker closed
+    $(id + 'Text').addEventListener('change', () => { const h = toHex($(id + 'Text').value); if (h) remember(id, h); }); // typed + Enter/leave
+  });
+  function setSize(v) {
+    size = v;
+    document.querySelectorAll('input[name=size]').forEach(r => { r.checked = r.value === v; });
+    try { localStorage.setItem('shirtMockup.size', v); } catch (e) {}
+    render('front'); render('back');
+  }
+  document.querySelectorAll('input[name=size]').forEach(r => r.addEventListener('change', () => setSize(r.value)));
+  setSize(size);
+  setShirt($('shirtColor').value);
+  render('front'); render('back');
+})();
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>

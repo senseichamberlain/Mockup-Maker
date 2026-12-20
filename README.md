@@ -6,7 +6,7 @@ A single-page tool for previewing embroidered logos on a T-shirt.
 
 ## Features
 - Upload separate **front** (right chest) and **back** (upper back) SVG logos
-- Logos are drawn at their **real size** when the SVG's width/height use real units (in, mm, cm, pt, pc); otherwise a **width slider** appears
+- Logos start at the **real size** stored in the SVG (in, mm, cm, pt, pc), or a default size if the file has none; adjust with the **width slider** or type a width
 - Pick any **thread color** and **shirt color** (picker, hex/rgb/name, or swatches of recent and common colors)
 - Right-chest placement follows the standard: 8″ down / 4″ over (S–L), 9″ down / 4.5″ over (XL–XXL)
 - **Shirt types**: Crew, V-Neck, Polo, Buttons (long-sleeve button-up)

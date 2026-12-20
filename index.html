@@ -335,8 +335,7 @@
     $(side + 'Empty').style.display = st ? 'none' : '';
     if (!st) { box.style.display = 'none'; box.innerHTML = ''; slider.hidden = true; sizeEl.textContent = ''; cap.textContent = ''; return; }
     let wIn, hIn, source;
-    if (st.realW) { wIn = st.realW; hIn = st.realH; source = 'from file'; slider.hidden = true; }
-    else { wIn = widthOf(side); hIn = wIn * st.aspect; source = 'set by you'; slider.hidden = false; }
+    wIn = widthOf(side); hIn = wIn * st.aspect; source = 'set by you'; slider.hidden = false;
     const k = pxPerIn(), wPx = wIn * k, hPx = hIn * k;
     let cx, topPx;
     if (side === 'front') { const [down, over] = CHEST[size]; cx = 550 - over * k; topPx = NECK_Y + down * k - hPx / 2; }
@@ -361,7 +360,9 @@
       try {
         state[side] = prepare(await f.text());
         $(side + 'Logo').innerHTML = '';
-        if (!state[side].realW) { $(side + 'Width').value = DEFAULT_W[side]; $(side + 'WidthNum').value = DEFAULT_W[side]; }
+        // Start at the real size stored in the file; otherwise the usual default.
+        const startW = state[side].realW ? Math.round(state[side].realW * 10) / 10 : DEFAULT_W[side];
+        $(side + 'Width').value = Math.min(12, Math.max(1, startW)); $(side + 'WidthNum').value = startW;
       } catch (err) { state[side] = null; $(side + 'Err').textContent = err.message; }
       render(side);
     });
